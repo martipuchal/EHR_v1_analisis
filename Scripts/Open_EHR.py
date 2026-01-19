@@ -1,8 +1,10 @@
 # Libs
 import polars as pl
 
+import numpy as np
+from sklearn.impute import KNNImputer
 # Params
-max_sample = 1000  # None
+max_sample = 24423968  # None max 524_423_968
 
 # Path
 disc_E = "E:\\flexiaging_modelling_ehr\\"
@@ -17,8 +19,15 @@ compress_analitics_df = global_analitics_df.pivot(
     index=["idp", "dat"],
     on="agr",
     values="val",
-    aggregate_function="mean").fill_null(0)
+    aggregate_function="mean").fill_null(np.nan)
 
+print("Impute DF")
 print(compress_analitics_df)
+imputer = KNNImputer(n_neighbors=2)
+compress_analitics_df_imputed = imputer.fit_transform(compress_analitics_df.drop("idp"))
+print(compress_analitics_df_imputed)
 
-compress_analitics_df.write_csv("C:\\Users\\MPB\\Desktop\\EHR_pred\\Data\\Raw\\wideformat_raw_analitics_subset.csv")
+#compress_analitics_df_imputed = pl.DataFrame(compress_analitics_df_imputed).with_columns(compress_analitics_df["idp"])
+print(compress_analitics_df_imputed)
+
+compress_analitics_df_imputed.write_csv("C:\\Users\\MPB\\Desktop\\EHR_pred\\Data\\Raw\\wideformat_raw_analitics_NaN.csv")
