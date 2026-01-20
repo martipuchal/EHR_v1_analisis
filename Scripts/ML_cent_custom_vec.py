@@ -1,8 +1,6 @@
 # Libs
 import polars as pl
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.metrics import roc_curve, roc_auc_score, precision_recall_curve, make_scorer, precision_score, \
