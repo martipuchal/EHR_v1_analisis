@@ -22,7 +22,7 @@ def diagnostic_subset(codi: list):
 
 if "__main__" == __name__:
     print("START")
-    diabetis = [f"C{i:02d}" for i in range(00, 70)]  # ["E08","E09","E10","E11","E12","E13"]
+    diabetis = ["E11"]  # [f"C{i:02d}" for i in range(00, 70)] ["E08","E09","E10","E11","E12","E13"]
     global_diagnostics_df = diagnostic_subset(diabetis)
     print("END")
 
