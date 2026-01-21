@@ -12,6 +12,7 @@ from sklearn.impute import KNNImputer
 # Cons
 seed = 1999
 
+
 max_row = None  # None
 
 schema_df = {
