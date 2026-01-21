@@ -1,0 +1,219 @@
+---
+title: "Untitled"
+output: html_document
+date: "2026-01-16"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(tidyr)
+library(dplyr)
+library(lubridate)
+library(umap)
+```
+
+## R Markdown
+
+
+```{r open}
+df = read.csv("C:\\Users\\MPB\\Desktop\\EHR_pred\\Data\\Raw\\diabetis_raw_analitics_full.csv")
+
+
+
+
+
+
+
+
+df_na_filterd$CREAT[df_na_filterd$CREAT < -999] <- 0 
+
+apply(df_na_filterd[,2:ncol(df_na_filterd)],2,summary)
+
+
+
+
+
+```
+
+
+
+```{r}
+test <-  df_na_filterd[1:10000,]
+
+
+df_corrected <- test
+
+df_corrected$dat <- as.Date(as.character(df_corrected$dat),format = "%Y%m%d")
+```
+
+
+
+
+
+```{r imputation na reove, eval=FALSE}
+df_corrected[df_corrected$idp == "f72bb30bb046e52edb31293aa06aa038fe5ca0b4",] %>% 
+  group_by(idp,dat)
+
+df_na_filterd <- df[
+  apply(df,1,function(x){(length(x[is.na(x)])/length(x))<0.4})
+  ,apply(df,2,function(x){(length(x[is.na(x)])/length(x))<0.2})
+  ]
+
+df_corrected[3:ncol(df_corrected)] <- apply(df_corrected[3:ncol(df_corrected)],2, function(x){
+  x[is.na(x)] <- median(x,na.rm = T)
+  return(x)
+ }
+)
+
+#umap_df <- umap(df_corrected[,3:ncol(df_corrected)])
+
+#plot(umap_df$layout)
+
+```
+
+
+```{r cent sel}
+ref <- read.delim("E:\\flexiaging_modelling_ehr\\FLEXAG_entregable_poblacio_20230130_080921.txt", sep = "|")
+
+test <- ref
+ref <- test
+
+ref[,c("dnaix","entrada","sortida")] <- lapply(c("dnaix","entrada","sortida"), function(x){as.Date(as.character(ref[,x]),format = "%Y%m%d")})
+
+
+# cents 
+ref$cent <- as.factor( if_else((ref$sortida - ref$dnaix) >= 100*365, 1, 0))
+
+
+table(ref$cent)
+prop.table(table(ref$cent))
+
+
+cent_df <- df[df$idp %in% ref$idp[ref$cent==1],]
+
+nocent_df <- df[df$idp %in% ref$idp[ref$cent==0],]
+
+```
+
+```{r save data, eval=FALSE}
+
+path_data_filterd <- "C:\\Users\\MPB\\Desktop\\EHR_pred\\Data\\Filtered\\"
+
+write.csv(cent_df,paste0(path_data_filterd,"cent_df_analitiques_raw.csv"))
+write.csv(nocent_df,paste0(path_data_filterd,"nocent_df_analitiques_raw.csv"))
+write.csv(ref,paste0(path_data_filterd,"ref_df_analitiques_raw.csv"))
+
+```
+
+
+
+```{r exploring}
+
+neg_rm <- function(df_na){
+  
+  for (name in colnames(df_na)[3:ncol(df_na)]) {
+    df_na[[name]][df_na[[name]] < -999] <- 0
+  }
+  return(df_na)
+}
+
+sample_d5ab9fd2dc0d6331cbcc83bbbcbda1f64f01a413 <- cent_df[cent_df$idp=="d5ab9fd2dc0d6331cbcc83bbbcbda1f64f01a413",]
+
+sample_d5ab9fd2dc0d6331cbcc83bbbcbda1f64f01a413$dat <- as.Date(as.character(sample_d5ab9fd2dc0d6331cbcc83bbbcbda1f64f01a413$dat), format = "%Y%m%d")
+
+
+x1 <- sample_d5ab9fd2dc0d6331cbcc83bbbcbda1f64f01a413
+x1 <- neg_rm(x1)
+
+sample_f59492920eab8a1aebb3f1cedec64ec2e636c552 <- nocent_df[nocent_df$idp == "f59492920eab8a1aebb3f1cedec64ec2e636c552",]
+sample_f59492920eab8a1aebb3f1cedec64ec2e636c552$dat <- as.Date(as.character(sample_f59492920eab8a1aebb3f1cedec64ec2e636c552$dat), format = "%Y%m%d")
+x2 <- sample_f59492920eab8a1aebb3f1cedec64ec2e636c552
+
+
+x2 <- neg_rm(x2)
+```
+
+```{r cent}
+
+cent_out_corrected <- neg_rm(cent_df)
+
+# Cols of the final df
+idp <- c()
+sdGLU <- c()
+sdCOL <- c()
+nANAL <- c()
+AGE <- c()
+sdIONOG <- c()
+sdTSH <- c()
+sdALCR <- c()
+SEX <- c()
+i = 1
+total = length(unique(cent_out_corrected$idp))
+
+for (id in unique(cent_out_corrected$idp)){
+  
+  ctest <- cent_out_corrected[cent_out_corrected$idp==id,]
+  print(paste(i,total,sep = "/"))
+  
+  idp <- append(idp,c(id))
+  sdGLU <- append(sdGLU,c(sd(ctest[,"GLUC"],na.rm = T)))
+  sdCOL <- append(sdCOL,c(sd(ctest[,"COLEST"],na.rm = T)))
+  nANAL <- append(nANAL,c(nrow(ctest)))
+  AGE <- append(AGE,c(as.Date(as.character(max(ctest[,"dat"],na.rm = T)),format ="%Y%m%d" )-ref[ref$idp==id,"dnaix"]))
+  sdIONOG <- append(sdIONOG,c(sd(ctest[,"IONOG"],na.rm = T)))
+  sdTSH <- append(sdTSH,c(sd(ctest[,"TSH"],na.rm = T)))
+  #sdALCR <- append(sdALCR,c(sd(ctest[,"Al.Cr"],na.rm = T)))
+  SEX <- append(SEX,ifelse(ref[ref$idp==id,"sexe"]=="H",1,0)) #convertim en binari el sexe
+  
+  
+  i = i+1
+}
+
+Curated_cent_df <- data.frame(idp=idp,sdGLU=sdGLU,sdCOL=sdCOL,nANAL=nANAL,AGE=AGE,sdIONOG=sdIONOG,sdTSH=sdTSH,SEX=SEX)
+
+write.csv(Curated_cent_df,paste0(path_data_filterd,"cent_df_vector_ML.csv"))
+```
+
+
+```{r NOcent}
+
+nocent_out_corrected <- neg_rm(nocent_df)
+
+# Cols of the final df
+idp <- c()
+sdGLU <- c()
+sdCOL <- c()
+nANAL <- c()
+AGE <- c()
+sdIONOG <- c()
+sdTSH <- c()
+sdALCR <- c()
+SEX <- c()
+i = 1
+total = length(unique(nocent_out_corrected$idp))
+
+for (id in unique(nocent_out_corrected$idp)){
+  
+  ctest <- nocent_out_corrected[nocent_out_corrected$idp==id,]
+  print(paste(i,total,sep = "/"))
+  
+  idp <- append(idp,c(id))
+  sdGLU <- append(sdGLU,c(sd(ctest[,"GLUC"],na.rm = T)))
+  sdCOL <- append(sdCOL,c(sd(ctest[,"COLEST"],na.rm = T)))
+  nANAL <- append(nANAL,c(nrow(ctest)))
+  AGE <- append(AGE,c(as.Date(as.character(max(ctest[,"dat"],na.rm = T)),format ="%Y%m%d" )-ref[ref$idp==id,"dnaix"]))
+  sdIONOG <- append(sdIONOG,c(sd(ctest[,"IONOG"],na.rm = T)))
+  sdTSH <- append(sdTSH,c(sd(ctest[,"TSH"],na.rm = T)))
+  #sdALCR <- append(sdALCR,c(sd(ctest[,"Al.Cr"],na.rm = T)))
+  SEX <- append(SEX,ifelse(ref[ref$idp==id,"sexe"]=="H",1,0)) #convertim en binari el sexe
+  
+  
+  i = i+1
+}
+
+Curated_nocent_df <- data.frame(idp=idp,sdGLU=sdGLU,sdCOL=sdCOL,nANAL=nANAL,AGE=AGE,sdIONOG=sdIONOG,sdTSH=sdTSH,SEX=SEX)
+
+write.csv(Curated_nocent_df,paste0(path_data_filterd,"nocent_df_vector_ML.csv"))
+```
+
